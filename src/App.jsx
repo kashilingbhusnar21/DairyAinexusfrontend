@@ -10,7 +10,7 @@ import FarmerListPage from './pages/FarmerListPage';
 import FarmerFormPage from './pages/FarmerFormPage';
 import MilkCollectionListPage from './pages/MilkCollectionListPage';
 import MilkCollectionFormPage from './pages/MilkCollectionFormPage';
-import AdvancedMilkReportsPage from './pages/AdvancedMilkReportsPage';
+import RapidCollectionPage from './pages/RapidCollectionPage';
 import PaymentFormPage from './pages/PaymentFormPage';
 import PaymentDashboardPage from './pages/PaymentDashboardPage';
 import FeedPurchasesPage from './pages/FeedPurchasesPage';
@@ -40,9 +40,11 @@ import FarmerOutlet from './components/FarmerOutlet';
 //import Layout from './components/Layout';
 import DashboardLayout from './components/layout/DashboardLayout';
 import FarmerLayout from './components/layout/FarmerLayout';
+import { ThemeProvider } from './context/ThemeContext';
 function App() {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <ThemeProvider>
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
       <Routes>
         {/* Public routes */}
         <Route path="/" element={<LandingPage />} />
@@ -63,7 +65,8 @@ function App() {
               <Route path="/milk-collections" element={<MilkCollectionListPage />} />
               <Route path="/milk-collections/add" element={<MilkCollectionFormPage />} />
               <Route path="/milk-collections/:id/edit" element={<MilkCollectionFormPage />} />
-              <Route path="/milk-reports" element={<AdvancedMilkReportsPage />} />
+              <Route path="/rapid-collection" element={<RapidCollectionPage />} />
+              <Route path="/milk-reports" element={<Navigate to="/milk-collections" replace />} />
               <Route path="/payments" element={<PaymentDashboardPage />} />
               <Route path="/payments/add" element={<PaymentFormPage />} />
               <Route path="/feed-purchases" element={<FeedPurchasesPage />} />
@@ -100,6 +103,7 @@ function App() {
         </Route>
       </Routes>
     </div>
+    </ThemeProvider>
   );
 }
 
