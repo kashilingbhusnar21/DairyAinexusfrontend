@@ -26,7 +26,12 @@ import {
 import toast, { Toaster } from "react-hot-toast";
 
 import { listDailyCollections } from "../services/milkCollections";
-import { emitIoTTelemetry } from "../services/iotService";
+import {
+  emitIoTTelemetry,
+  claimIoTDevice,
+  listMyIoTDevices,
+  unpairIoTDevice,
+} from "../services/iotService";
 import { todayISO } from "../utils/dateUtils";
 import { getAutoShift, formatShiftLabel } from "../utils/shiftUtils";
 import { getErrorMessage } from "../utils/errorMessage";
@@ -68,18 +73,16 @@ export default function RapidCollectionPage() {
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // One-Time Device Pairing & Provisioning State
-  const [isPaired, setIsPaired] = useState(() => {
-    return localStorage.getItem("dairyai_iot_paired_" + currentEmail) === "true";
-  });
-  const [pairingEmail, setPairingEmail] = useState(currentEmail);
-  const [generatedOtp, setGeneratedOtp] = useState("");
-  const [enteredOtp, setEnteredOtp] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
+  // Database-Backed Hardware Device Pairing & Provisioning State
+  const [claimedDevices, setClaimedDevices] = useState([]);
+  const [devicesLoading, setDevicesLoading] = useState(true);
+  const [isPaired, setIsPaired] = useState(false);
+  const [hardwareKeyInput, setHardwareKeyInput] = useState("");
+  const [deviceNameInput, setDeviceNameInput] = useState("");
   const [pairingLoading, setPairingLoading] = useState(false);
 
-  // 4G IoT Gateway Telemetry State - Starts empty until a sample is triggered or stream received
-  const [iotDeviceKey, setIotDeviceKey] = useState(() => currentEmail);
+  // IoT Gateway Telemetry State - Starts empty until a sample is triggered or stream received
+  const [iotDeviceKey, setIotDeviceKey] = useState("");
   const [iotFarmerId, setIotFarmerId] = useState(""); // Blank by default - operator enters ID!
   const [iotQty, setIotQty] = useState("");
   const [iotFat, setIotFat] = useState("");
@@ -134,51 +137,80 @@ export default function RapidCollectionPage() {
     loadDailyFeed(date);
   }, [date, loadDailyFeed]);
 
-  // One-Time Device Activation Handlers
-  const handleSendOtp = () => {
-    if (!pairingEmail || !pairingEmail.includes("@")) {
-      toast.error("Please enter a valid registered dairy email address");
+  // Load claimed IoT devices for this dairy tenant from Cloud DB
+  const loadClaimedDevices = useCallback(async () => {
+    setDevicesLoading(true);
+    try {
+      const devices = await listMyIoTDevices();
+      const list = Array.isArray(devices) ? devices : [];
+      setClaimedDevices(list);
+      if (list.length > 0) {
+        setIsPaired(true);
+        setIotDeviceKey((prev) =>
+          prev && list.some((d) => d.deviceKey === prev) ? prev : list[0].deviceKey
+        );
+      } else {
+        setIsPaired(false);
+        setIotDeviceKey("");
+      }
+    } catch {
+      // Ignore silently if offline
+    } finally {
+      setDevicesLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadClaimedDevices();
+  }, [loadClaimedDevices]);
+
+  // Real Database Hardware Key Claiming Handler
+  const handleClaimDevice = async (e) => {
+    if (e) e.preventDefault();
+    const cleaned = hardwareKeyInput.trim().toUpperCase();
+    if (!cleaned) {
+      toast.error("Please enter your Hardware Device Key (e.g. D360-BOX-001)");
       if (audioEnabled) playErrorBuzz();
       return;
     }
+
     setPairingLoading(true);
-    setTimeout(() => {
-      const code = String(Math.floor(1000 + Math.random() * 9000));
-      setGeneratedOtp(code);
-      setOtpSent(true);
-      setPairingLoading(false);
-      if (audioEnabled) playKeyClick();
-      toast(`📨 Activation Code: [ ${code} ] sent to ${pairingEmail}`, {
-        duration: 9000,
-        icon: "🔐"
+    try {
+      const claimed = await claimIoTDevice(cleaned, deviceNameInput);
+      if (audioEnabled) playSuccessChime();
+      toast.success(`Device ${claimed.deviceKey} verified & bound to your dairy!`, {
+        duration: 4500,
+        icon: "✅",
       });
-    }, 500);
+      setHardwareKeyInput("");
+      setDeviceNameInput("");
+      await loadClaimedDevices();
+      setIotDeviceKey(claimed.deviceKey);
+      setIsPaired(true);
+    } catch (err) {
+      if (audioEnabled) playErrorBuzz();
+      toast.error(getErrorMessage(err) || "Failed to claim hardware key");
+    } finally {
+      setPairingLoading(false);
+    }
   };
 
-  const handleVerifyPairing = () => {
-    if (enteredOtp !== generatedOtp) {
-      toast.error("Invalid activation code. Please check the 4-digit code.");
-      if (audioEnabled) playErrorBuzz();
+  const handleUnpair = async () => {
+    const activeDevice = claimedDevices.find((d) => d.deviceKey === iotDeviceKey) || claimedDevices[0];
+    if (!activeDevice) {
+      setIsPaired(false);
+      setIotDeviceKey("");
       return;
     }
-    localStorage.setItem("dairyai_iot_paired_" + pairingEmail, "true");
-    setIotDeviceKey(pairingEmail);
-    setIsPaired(true);
-    if (audioEnabled) playSuccessChime();
-    toast.success(`🎉 Device successfully verified & bound to ${pairingEmail}!`, {
-      duration: 5000,
-      icon: "✅"
-    });
-  };
-
-  const handleUnpair = () => {
-    localStorage.removeItem("dairyai_iot_paired_" + currentEmail);
-    setIsPaired(false);
-    setOtpSent(false);
-    setGeneratedOtp("");
-    setEnteredOtp("");
-    if (audioEnabled) playKeyClick();
-    toast("Device unpaired. Ready for new activation setup.", { icon: "ℹ️" });
+    try {
+      await unpairIoTDevice(activeDevice.id);
+      if (audioEnabled) playKeyClick();
+      toast(`Device ${activeDevice.deviceKey} unpaired.`, { icon: "ℹ️" });
+      await loadClaimedDevices();
+    } catch (err) {
+      if (audioEnabled) playErrorBuzz();
+      toast.error(getErrorMessage(err) || "Failed to unpair device");
+    }
   };
 
   // Clear screen state completely (empty screen after save or on manual reset)
@@ -436,8 +468,12 @@ export default function RapidCollectionPage() {
         {/* LEFT / CENTER: VIRTUAL 4G CELLULAR IOT GATEWAY TERMINAL (7 COLS) */}
         <section className="lg:col-span-7 space-y-3">
           
-          {!isPaired ? (
-            /* FIRST-TIME PROVISIONING WIZARD CARD */
+          {devicesLoading ? (
+            <div className="bg-slate-900/95 border border-slate-800 rounded-xl p-8 text-center text-xs text-slate-400 font-mono">
+              Checking paired IoT hardware devices...
+            </div>
+          ) : !isPaired ? (
+            /* REAL DATABASE HARDWARE KEY ACTIVATION CARD */
             <div className="bg-slate-900/95 border-2 border-amber-500/40 rounded-xl p-5 sm:p-6 shadow-2xl backdrop-blur-md relative overflow-hidden">
               <div className="flex items-center gap-3 border-b border-amber-900/40 pb-4 mb-5">
                 <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
@@ -445,90 +481,76 @@ export default function RapidCollectionPage() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-base sm:text-lg font-black text-white">4G Gateway Activation Setup</h2>
+                    <h2 className="text-base sm:text-lg font-black text-white">IoT Hardware Key Activation</h2>
                     <span className="px-2 py-0.5 text-[10px] font-mono font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-full">
-                      First-Time Onboarding
+                      Database Verified
                     </span>
                   </div>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Link this hardware terminal to your registered Dairy Society account before milk intake.
+                    Enter the unique Hardware Key printed on your IoT box sticker or shown on its LCD screen.
                   </p>
                 </div>
               </div>
 
-              {/* STEP 1: VERIFY REGISTERED EMAIL */}
-              <div className="space-y-4">
+              <form onSubmit={handleClaimDevice} className="space-y-4">
                 <div>
                   <label className="text-xs font-bold text-slate-300 uppercase tracking-wider block mb-1.5 flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-cyan-400" />
-                    1. Registered Dairy Admin Email
+                    <Lock className="w-3.5 h-3.5 text-cyan-400" />
+                    1. Hardware Device Key *
                   </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="email"
-                      value={pairingEmail}
-                      onChange={(e) => setPairingEmail(e.target.value)}
-                      placeholder="e.g. Admin@gmail.com"
-                      className="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm font-mono text-cyan-300 focus:outline-none focus:border-cyan-400"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleSendOtp}
-                      disabled={pairingLoading}
-                      className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50"
-                    >
-                      {pairingLoading ? (
-                        <RefreshCw className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Send className="w-4 h-4" />
-                      )}
-                      <span>{otpSent ? "Resend Code" : "Send Activation Code"}</span>
-                    </button>
-                  </div>
+                  <input
+                    type="text"
+                    value={hardwareKeyInput}
+                    onChange={(e) => setHardwareKeyInput(e.target.value.toUpperCase())}
+                    placeholder="e.g. D360-BOX-001"
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm font-mono tracking-wider text-cyan-300 focus:outline-none focus:border-cyan-400"
+                  />
                   <p className="text-[11px] text-slate-500 mt-1">
-                    💡 Free Dev/Demo Mode: Clicking &quot;Send Activation Code&quot; generates the secure token instantly on screen.
+                    Virtual / Demo Box Keys seeded in DB: <span className="text-cyan-400 font-mono">D360-BOX-001</span> to <span className="text-cyan-400 font-mono">D360-BOX-006</span>
                   </p>
                 </div>
 
-                {/* STEP 2: ENTER ACTIVATION CODE */}
-                {otpSent && (
-                  <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3 animate-in fade-in duration-300">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-                        <Lock className="w-3.5 h-3.5 text-amber-400" />
-                        2. Enter 4-Digit Activation Code
-                      </label>
-                      <span className="text-[11px] font-mono text-emerald-400 bg-emerald-950/80 border border-emerald-800/60 px-2 py-0.5 rounded">
-                        Dev Token: {generatedOtp}
-                      </span>
-                    </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
+                    2. Booth / Device Name (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={deviceNameInput}
+                    onChange={(e) => setDeviceNameInput(e.target.value)}
+                    placeholder="e.g. Main Village Booth ESP32"
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-cyan-400"
+                  />
+                </div>
 
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="text"
-                        maxLength={4}
-                        value={enteredOtp}
-                        onChange={(e) => setEnteredOtp(e.target.value.replace(/[^0-9]/g, ""))}
-                        placeholder="e.g. 4819"
-                        className="w-36 text-center tracking-widest text-2xl font-black font-mono bg-slate-900 border-2 border-cyan-500/50 rounded-xl py-2 text-cyan-300 focus:outline-none focus:border-cyan-400"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleVerifyPairing}
-                        disabled={enteredOtp.length !== 4}
-                        className="flex-1 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black py-2.5 px-4 rounded-xl shadow-lg shadow-emerald-500/20 text-xs sm:text-sm flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        <ShieldCheck className="w-4 h-4" />
-                        <span>ACTIVATE & BIND DEVICE</span>
-                      </button>
-                    </div>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="submit"
+                    disabled={pairingLoading || !hardwareKeyInput.trim()}
+                    className="flex-1 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black py-2.5 px-4 rounded-xl shadow-lg shadow-emerald-500/20 text-xs sm:text-sm flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    {pairingLoading ? (
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <ShieldCheck className="w-4 h-4" />
+                    )}
+                    <span>VERIFY &amp; BIND HARDWARE KEY</span>
+                  </button>
 
-                    <p className="text-[10px] text-slate-400">
-                      🛡️ This step cryptographically binds the physical device to <span className="text-cyan-400 font-semibold">{pairingEmail}</span>. Once verified, this machine remains permanently authenticated.
-                    </p>
-                  </div>
-                )}
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIotDeviceKey(currentEmail);
+                      setIsPaired(true);
+                      toast("Switched to Legacy Simulator Mode (email key)", { icon: "🧪" });
+                    }}
+                    className="px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300 transition-colors"
+                    title="Switch to legacy simulator mode without claiming a DB key"
+                  >
+                    Legacy Simulator Mode
+                  </button>
+                </div>
+              </form>
             </div>
           ) : (
             /* ACTIVE OPERATIONAL IOT TERMINAL CARD */
@@ -607,20 +629,37 @@ export default function RapidCollectionPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={iotDeviceKey}
-                    onChange={(e) => setIotDeviceKey(e.target.value)}
-                    placeholder="e.g. Admin@gmail.com"
-                    className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-mono text-cyan-300 focus:outline-none focus:border-cyan-400"
-                  />
+                  {claimedDevices.length > 0 ? (
+                    <select
+                      value={iotDeviceKey}
+                      onChange={(e) => setIotDeviceKey(e.target.value)}
+                      className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-mono text-cyan-300 focus:outline-none focus:border-cyan-400"
+                    >
+                      {claimedDevices.map((dev) => (
+                        <option key={dev.id} value={dev.deviceKey}>
+                          {dev.deviceKey}{dev.deviceName ? ` — ${dev.deviceName}` : ""}
+                        </option>
+                      ))}
+                      {iotDeviceKey && !claimedDevices.some((d) => d.deviceKey === iotDeviceKey) && (
+                        <option value={iotDeviceKey}>{iotDeviceKey} (Legacy Simulator)</option>
+                      )}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={iotDeviceKey}
+                      onChange={(e) => setIotDeviceKey(e.target.value)}
+                      placeholder="e.g. D360-BOX-001 or Admin@gmail.com"
+                      className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-mono text-cyan-300 focus:outline-none focus:border-cyan-400"
+                    />
+                  )}
                   <button
                     type="button"
                     onClick={() => setIotDeviceKey(currentEmail)}
                     className="px-3 py-1.5 text-[11px] font-mono bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 rounded-lg border border-cyan-500/30 transition-colors font-semibold"
-                    title="Auto-Bind to Logged-in Dairy Admin Email"
+                    title="Switch to legacy email key for simulator demo"
                   >
-                    Auto-Bind My Email
+                    Legacy Email Key
                   </button>
                 </div>
                 <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1.5">

@@ -11,11 +11,14 @@ import authBg from "../assets/auth-bg.jpg.png";
 function RegisterPage() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: "", password: "", role: "ADMIN" });
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [confirmPasswordError, setConfirmPasswordError] = useState("");
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -25,6 +28,25 @@ function RegisterPage() {
       validateEmail(value);
     } else if (name === "password") {
       validatePassword(value);
+      if (confirmPassword) {
+        validateConfirmPassword(value, confirmPassword);
+      }
+    }
+  };
+
+  const handleConfirmPasswordChange = (event) => {
+    const value = event.target.value;
+    setConfirmPassword(value);
+    validateConfirmPassword(form.password, value);
+  };
+
+  const validateConfirmPassword = (password, confirm) => {
+    if (!confirm) {
+      setConfirmPasswordError("");
+    } else if (password !== confirm) {
+      setConfirmPasswordError("Passwords do not match");
+    } else {
+      setConfirmPasswordError("");
     }
   };
 
@@ -64,11 +86,16 @@ function RegisterPage() {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const isEmailValid = emailRegex.test(form.email);
     const isPasswordValid = form.password.length >= 6 && /[A-Z]/.test(form.password) && /[a-z]/.test(form.password) && /[0-9]/.test(form.password);
-    return isEmailValid && isPasswordValid;
+    const doPasswordsMatch = Boolean(form.password && form.password === confirmPassword);
+    return isEmailValid && isPasswordValid && doPasswordsMatch;
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (form.password !== confirmPassword) {
+      setError("Passwords do not match");
+      return;
+    }
     setError("");
     setSubmitting(true);
     try {
@@ -143,6 +170,28 @@ function RegisterPage() {
                   </button>
                 </div>
                 {passwordError && <p className="text-red-600 text-sm mt-1">{passwordError}</p>}
+              </div>
+              <div>
+                <div className="relative">
+                  <input
+                    name="confirmPassword"
+                    type={showConfirmPassword ? "text" : "password"}
+                    placeholder="Re-enter password"
+                    value={confirmPassword}
+                    onChange={handleConfirmPasswordChange}
+                    className={`w-full border rounded-xl px-4 py-3 pr-12 transition-all duration-300 focus:outline-none focus:ring-2 ${confirmPasswordError ? "border-red-500 focus:ring-red-500 focus:border-red-500" : "border-slate-300 focus:ring-emerald-500 focus:border-emerald-500"}`}
+                    required
+                    autoComplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-500 hover:text-slate-700"
+                  >
+                    {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                  </button>
+                </div>
+                {confirmPasswordError && <p className="text-red-600 text-sm mt-1">{confirmPasswordError}</p>}
               </div>
               {error ? <p className="text-red-600 text-sm">{error}</p> : null}
               <button
