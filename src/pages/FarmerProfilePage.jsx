@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { getFarmerProfile } from "../services/farmer";
+import { useLanguage } from "../context/LanguageContext";
 import { User, Phone, MapPin } from "lucide-react";
 
 function FarmerProfilePage() {
+  const { t } = useLanguage();
   const [farmer, setFarmer] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -24,13 +26,13 @@ function FarmerProfilePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">My Profile</h1>
-        <p className="text-slate-600">View and manage your profile information</p>
+        <h1 className="text-2xl font-bold text-slate-800">{t("profileTitle")}</h1>
+        <p className="text-slate-600">{t("profileSubtitle")}</p>
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
         <div className="p-6 border-b border-slate-200">
-          <h2 className="text-lg font-semibold text-slate-800">Personal Information</h2>
+          <h2 className="text-lg font-semibold text-slate-800">{t("profileTitle")}</h2>
         </div>
         <div className="p-6 space-y-4">
           <div className="flex items-start gap-4">
@@ -38,7 +40,7 @@ function FarmerProfilePage() {
               <User className="text-emerald-600" size={20} />
             </div>
             <div>
-              <p className="text-sm text-slate-600">Name</p>
+              <p className="text-sm text-slate-600">{t("fullName")}</p>
               <p className="font-medium text-slate-800">{farmer?.fullName || "N/A"}</p>
             </div>
           </div>
@@ -48,7 +50,7 @@ function FarmerProfilePage() {
               <Phone className="text-purple-600" size={20} />
             </div>
             <div>
-              <p className="text-sm text-slate-600">Mobile Number</p>
+              <p className="text-sm text-slate-600">{t("mobileNumber")}</p>
               <p className="font-medium text-slate-800">{farmer?.mobileNumber || "N/A"}</p>
             </div>
           </div>
@@ -58,7 +60,7 @@ function FarmerProfilePage() {
               <MapPin className="text-orange-600" size={20} />
             </div>
             <div>
-              <p className="text-sm text-slate-600">Village</p>
+              <p className="text-sm text-slate-600">{t("village")}</p>
               <p className="font-medium text-slate-800">{farmer?.village || "N/A"}</p>
             </div>
           </div>
@@ -68,7 +70,7 @@ function FarmerProfilePage() {
               <MapPin className="text-blue-600" size={20} />
             </div>
             <div>
-              <p className="text-sm text-slate-600">Address</p>
+              <p className="text-sm text-slate-600">{t("address")}</p>
               <p className="font-medium text-slate-800">{farmer?.address || "N/A"}</p>
             </div>
           </div>
@@ -78,7 +80,7 @@ function FarmerProfilePage() {
               <User className="text-green-600" size={20} />
             </div>
             <div>
-              <p className="text-sm text-slate-600">Aadhaar Number</p>
+              <p className="text-sm text-slate-600">{t("aadhaarNumber")}</p>
               <p className="font-medium text-slate-800">{farmer?.aadhaarNumber || "N/A"}</p>
             </div>
           </div>
@@ -88,7 +90,7 @@ function FarmerProfilePage() {
               <User className="text-emerald-600" size={20} />
             </div>
             <div>
-              <p className="text-sm text-slate-600">Bank Account</p>
+              <p className="text-sm text-slate-600">{t("bankAccount")}</p>
               <p className="font-medium text-slate-800">{farmer?.bankAccountNumber || "N/A"}</p>
             </div>
           </div>
@@ -98,7 +100,7 @@ function FarmerProfilePage() {
               <User className="text-teal-600" size={20} />
             </div>
             <div>
-              <p className="text-sm text-slate-600">IFSC Code</p>
+              <p className="text-sm text-slate-600">{t("ifscCode")}</p>
               <p className="font-medium text-slate-800">{farmer?.ifscCode || "N/A"}</p>
             </div>
           </div>

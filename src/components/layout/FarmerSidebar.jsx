@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { clearAuth, getFarmerName } from "../../utils/auth";
 import BrandLogo from "../ui/BrandLogo";
 import { useTheme } from "../../context/ThemeContext";
+import { useLanguage } from "../../context/LanguageContext";
 import {
   LayoutDashboard,
   User,
@@ -16,6 +17,9 @@ import {
   Bot,
   Stethoscope,
   Store,
+  Landmark,
+  Award,
+  TrendingUp,
   ChevronRight
 } from "lucide-react";
 
@@ -31,6 +35,7 @@ function FarmerSidebar({ onNavigate }) {
   const farmerName = getFarmerName();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const { isDark } = useTheme();
+  const { t } = useLanguage();
 
   const handleNav = () => {
     onNavigate?.();
@@ -41,7 +46,7 @@ function FarmerSidebar({ onNavigate }) {
 
   const logout = () => {
     clearAuth();
-    toast.success("Logged out successfully");
+    toast.success(t("loggedOutSuccess"));
     navigate("/login");
     onNavigate?.();
   };
@@ -89,48 +94,54 @@ function FarmerSidebar({ onNavigate }) {
         <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto scrollbar-hide">
           <div className="space-y-1">
             <p className="px-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
-              Farmer Self-Service
+              {t("farmerSelfService")}
             </p>
+            <NavLink to="/farmer/feed-roi" className={navClass} onClick={handleNav}>
+              <div className="flex items-center gap-3">
+                <TrendingUp size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0 stroke-[1.8]" />
+                <span>{t("feedRoi")}</span>
+              </div>
+            </NavLink>
             <NavLink to="/farmer/dashboard" className={navClass} onClick={handleNav}>
               <div className="flex items-center gap-3">
                 <LayoutDashboard size={18} className="shrink-0 stroke-[1.8]" />
-                <span>Passbook & Stats</span>
+                <span>{t("passbookStats")}</span>
               </div>
             </NavLink>
             <NavLink to="/farmer/profile" className={navClass} onClick={handleNav}>
               <div className="flex items-center gap-3">
                 <User size={18} className="shrink-0 stroke-[1.8]" />
-                <span>KYC & Profile</span>
+                <span>{t("kycProfile")}</span>
               </div>
             </NavLink>
             <NavLink to="/farmer/milk-collections" className={navClass} onClick={handleNav}>
               <div className="flex items-center gap-3">
                 <Milk size={18} className="shrink-0 stroke-[1.8]" />
-                <span>My Milk Deliveries</span>
+                <span>{t("myMilkDeliveries")}</span>
               </div>
             </NavLink>
             <NavLink to="/farmer/payments" className={navClass} onClick={handleNav}>
               <div className="flex items-center gap-3">
                 <CreditCard size={18} className="shrink-0 stroke-[1.8]" />
-                <span>Payouts & Settlements</span>
+                <span>{t("payoutsSettlements")}</span>
               </div>
             </NavLink>
             <NavLink to="/farmer/feed-purchases" className={navClass} onClick={handleNav}>
               <div className="flex items-center gap-3">
                 <ShoppingBag size={18} className="shrink-0 stroke-[1.8]" />
-                <span>Cattle Feed Invoices</span>
+                <span>{t("cattleFeedInvoices")}</span>
               </div>
             </NavLink>
           </div>
 
           <div className="space-y-1">
             <p className="px-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
-              Advisory & Equipment
+              {t("advisoryEquipment")}
             </p>
             <NavLink to="/farmer/ai-chat" className={navClass} onClick={handleNav}>
               <div className="flex items-center gap-3">
                 <Bot size={18} className="text-teal-600 dark:text-teal-400 shrink-0 stroke-[1.8]" />
-                <span>AI Agronomy Advisor</span>
+                <span>{t("aiAgronomyAdvisor")}</span>
               </div>
               <span className="text-[10px] font-mono font-bold uppercase bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 px-1.5 py-0.5 rounded-md border border-teal-200 dark:border-teal-800">
                 TRILINGUAL
@@ -139,13 +150,28 @@ function FarmerSidebar({ onNavigate }) {
             <NavLink to="/farmer/doctors" className={navClass} onClick={handleNav}>
               <div className="flex items-center gap-3">
                 <Stethoscope size={18} className="shrink-0 stroke-[1.8]" />
-                <span>Doctor Consultation</span>
+                <span>{t("doctorConsultation")}</span>
               </div>
             </NavLink>
             <NavLink to="/farmers/vendors" className={navClass} onClick={handleNav}>
               <div className="flex items-center gap-3">
                 <Store size={18} className="shrink-0 stroke-[1.8]" />
-                <span>Dairy Equipment Store</span>
+                <span>{t("dairyEquipmentStore")}</span>
+              </div>
+            </NavLink>
+            <NavLink to="/farmer/schemes" className={navClass} onClick={handleNav}>
+              <div className="flex items-center gap-3">
+                <Landmark size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0 stroke-[1.8]" />
+                <span>{t("sarkariYojana")}</span>
+              </div>
+              <span className="text-[10px] font-mono font-bold uppercase bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800">
+                मराठी
+              </span>
+            </NavLink>
+            <NavLink to="/farmer/credit-score" className={navClass} onClick={handleNav}>
+              <div className="flex items-center gap-3">
+                <Award size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0 stroke-[1.8]" />
+                <span>{t("creditScorePdf")}</span>
               </div>
             </NavLink>
           </div>
@@ -160,7 +186,7 @@ function FarmerSidebar({ onNavigate }) {
           >
             <div className="flex items-center gap-3">
               <LogOut size={18} className="stroke-[1.8]" />
-              <span>Sign Out</span>
+              <span>{t("signOut")}</span>
             </div>
             <ChevronRight size={16} className="opacity-40" />
           </button>

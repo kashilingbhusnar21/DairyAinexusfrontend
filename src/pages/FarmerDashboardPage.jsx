@@ -1,8 +1,10 @@
 import { useEffect, useState, useMemo } from "react";
 import { getFarmerProfile, getFarmerMilkCollections, getFarmerPayments } from "../services/farmer";
+import { useLanguage } from "../context/LanguageContext";
 import { LayoutDashboard, Milk, CreditCard, TrendingUp } from "lucide-react";
 
 function FarmerDashboardPage() {
+  const { t } = useLanguage();
   const [farmer, setFarmer] = useState(null);
   const [milkCollections, setMilkCollections] = useState([]);
   const [payments, setPayments] = useState([]);
@@ -62,15 +64,15 @@ function FarmerDashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">Farmer Dashboard</h1>
-        <p className="text-slate-600">Welcome back, {farmer?.fullName || farmer?.name || "Farmer"}</p>
+        <h1 className="text-2xl font-bold text-slate-800">{t("passbookStats")}</h1>
+        <p className="text-slate-600">{t("welcome")}, {farmer?.fullName || farmer?.name || "Farmer"}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-slate-600">Total Milk Collected</p>
+              <p className="text-sm text-slate-600">{t("totalMilkSupplied")}</p>
               <p className="text-2xl font-bold text-slate-800">{totalMilk.toFixed(2)} L</p>
             </div>
             <div className="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center">
@@ -82,7 +84,7 @@ function FarmerDashboardPage() {
         <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-slate-600">Total Payments</p>
+              <p className="text-sm text-slate-600">{t("totalEarnings")}</p>
               <p className="text-2xl font-bold text-slate-800">₹{totalPayments.toFixed(2)}</p>
             </div>
             <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
@@ -94,7 +96,7 @@ function FarmerDashboardPage() {
         <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-slate-600">Collections Count</p>
+              <p className="text-sm text-slate-600">{t("myMilkDeliveries")}</p>
               <p className="text-2xl font-bold text-slate-800">{(milkCollections || []).length}</p>
             </div>
             <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
@@ -106,11 +108,11 @@ function FarmerDashboardPage() {
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
         <div className="p-6 border-b border-slate-200">
-          <h2 className="text-lg font-semibold text-slate-800">Recent Milk Collections</h2>
+          <h2 className="text-lg font-semibold text-slate-800">{t("myMilkDeliveries")}</h2>
         </div>
         <div className="p-6">
           {(!milkCollections || milkCollections.length === 0) ? (
-            <p className="text-slate-500 text-center py-4">No milk collections found</p>
+            <p className="text-slate-500 text-center py-4">{t("noMilkRecords")}</p>
           ) : (
             <div className="space-y-3">
               {formattedCollections.slice(0, 5).map((collection) => (

@@ -28,6 +28,7 @@ function AdminVendorsPage() {
     name: "",
     phone: "",
     shopAddress: "",
+    vendorType: "EQUIPMENT",
   });
 
   useEffect(() => {
@@ -65,6 +66,7 @@ function AdminVendorsPage() {
         name: vendor.name,
         phone: vendor.phone,
         shopAddress: vendor.shopAddress || "",
+        vendorType: vendor.vendorType || "EQUIPMENT",
       });
     } else {
       setEditingVendor(null);
@@ -72,6 +74,7 @@ function AdminVendorsPage() {
         name: "",
         phone: "",
         shopAddress: "",
+        vendorType: "EQUIPMENT",
       });
     }
     setShowModal(true);
@@ -84,6 +87,7 @@ function AdminVendorsPage() {
       name: "",
       phone: "",
       shopAddress: "",
+      vendorType: "EQUIPMENT",
     });
   };
 
@@ -215,6 +219,9 @@ function AdminVendorsPage() {
                         Name
                       </th>
                       <th className="text-left px-4 py-3 text-xs font-semibold text-slate-600 uppercase">
+                        Type
+                      </th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-slate-600 uppercase">
                         Phone
                       </th>
                       <th className="text-left px-4 py-3 text-xs font-semibold text-slate-600 uppercase">
@@ -236,6 +243,17 @@ function AdminVendorsPage() {
                       <tr key={vendor.id} className="hover:bg-slate-50">
                         <td className="px-4 py-3">
                           <div className="font-medium text-slate-900">{vendor.name}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              vendor.vendorType === "SETU_CSC"
+                                ? "bg-teal-100 text-teal-800"
+                                : "bg-blue-50 text-blue-700"
+                            }`}
+                          >
+                            {vendor.vendorType === "SETU_CSC" ? "Setu / CSC" : "Equipment"}
+                          </span>
                         </td>
                         <td className="px-4 py-3 text-slate-700">{vendor.phone}</td>
                         <td className="px-4 py-3 text-slate-700 text-sm">
@@ -306,6 +324,19 @@ function AdminVendorsPage() {
               {editingVendor ? "Edit Vendor" : "Add New Vendor"}
             </h3>
             <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Vendor Type *
+                </label>
+                <select
+                  value={form.vendorType}
+                  onChange={(e) => setForm({ ...form, vendorType: e.target.value })}
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
+                >
+                  <option value="EQUIPMENT">Equipment Vendor</option>
+                  <option value="SETU_CSC">Setu / CSC Center (Yojana Assistance)</option>
+                </select>
+              </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">
                   Vendor Name *

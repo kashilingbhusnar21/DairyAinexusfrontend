@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { getFarmerFeedPurchases } from "../services/farmer";
+import { useLanguage } from "../context/LanguageContext";
 import { ShoppingBag, Calendar, Package } from "lucide-react";
 
 const FEED_TYPE_OPTIONS = [
@@ -22,6 +23,7 @@ function formatFeedType(value) {
 }
 
 function FarmerFeedPurchasesPage() {
+  const { t } = useLanguage();
   const [purchases, setPurchases] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -68,15 +70,15 @@ function FarmerFeedPurchasesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">Feed Purchases</h1>
-        <p className="text-slate-600">View your feed purchase history</p>
+        <h1 className="text-2xl font-bold text-slate-800">{t("feedTitle")}</h1>
+        <p className="text-slate-600">{t("feedSubtitle")}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-slate-600">Total Spent</p>
+              <p className="text-sm text-slate-600">{t("totalAmount")}</p>
               <p className="text-2xl font-bold text-slate-800">₹{totalSpent.toFixed(2)}</p>
             </div>
             <div className="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center">
@@ -88,7 +90,7 @@ function FarmerFeedPurchasesPage() {
         <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-slate-600">Total Quantity</p>
+              <p className="text-sm text-slate-600">{t("bagsQty")}</p>
               <p className="text-2xl font-bold text-slate-800">{totalQuantity.toFixed(2)}</p>
             </div>
             <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
@@ -100,11 +102,11 @@ function FarmerFeedPurchasesPage() {
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
         <div className="p-6 border-b border-slate-200">
-          <h2 className="text-lg font-semibold text-slate-800">Purchase History</h2>
+          <h2 className="text-lg font-semibold text-slate-800">{t("feedTitle")}</h2>
         </div>
         <div className="p-6">
           {(!purchases || purchases.length === 0) ? (
-            <p className="text-slate-500 text-center py-4">No feed purchases found</p>
+            <p className="text-slate-500 text-center py-4">{t("noFeedPurchases")}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">

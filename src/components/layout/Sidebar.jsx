@@ -21,6 +21,7 @@ import {
   Stethoscope,
   Wrench,
   Store,
+  UserCheck,
   Zap,
   ChevronRight
 } from "lucide-react";
@@ -197,6 +198,12 @@ function Sidebar({ onNavigate }) {
                 <div className="flex items-center gap-3">
                   <Store size={18} className="shrink-0 stroke-[1.8]" />
                   <span>Equipment Vendors</span>
+                </div>
+              </NavLink>
+              <NavLink to="/admin/employees" className={navClass} onClick={handleNav}>
+                <div className="flex items-center gap-3">
+                  <UserCheck size={18} className="shrink-0 stroke-[1.8]" />
+                  <span>Manage Employees</span>
                 </div>
               </NavLink>
               <NavLink to="/admin" end className={navClass} onClick={handleNav}>

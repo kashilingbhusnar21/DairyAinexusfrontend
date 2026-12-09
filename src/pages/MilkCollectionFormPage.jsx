@@ -1,6 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { createMilkCollection, getMilkCollection, updateMilkCollection } from "../services/milkCollections";
+import { AlertTriangle, XCircle, Check } from "lucide-react";
+import {
+  createMilkCollection,
+  getMilkCollection,
+  listDailyCollections,
+  updateMilkCollection,
+} from "../services/milkCollections";
 import ErrorState from "../components/ui/ErrorState";
 import FarmerSelect from "../components/ui/FarmerSelect";
 import { getErrorMessage } from "../utils/errorMessage";
@@ -13,6 +19,11 @@ function MilkCollectionFormPage() {
   const operationalDateWindow = getOperationalRecordDateWindow();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [duplicateModal, setDuplicateModal] = useState({
+    isOpen: false,
+    existing: null,
+    pendingPayload: null,
+  });
   const [formData, setFormData] = useState({
     farmerId: "",
     quantityLiters: "",
@@ -48,6 +59,25 @@ function MilkCollectionFormPage() {
     setError("");
   };
 
+  const executeSave = async (payload) => {
+    setLoading(true);
+    setError("");
+    try {
+      if (id) {
+        await updateMilkCollection(id, payload);
+      } else {
+        await createMilkCollection(payload);
+      }
+      setDuplicateModal({ isOpen: false, existing: null, pendingPayload: null });
+      navigate("/milk-collections");
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to save milk collection"));
+      setDuplicateModal({ isOpen: false, existing: null, pendingPayload: null });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -72,17 +102,28 @@ function MilkCollectionFormPage() {
     setError("");
 
     try {
-      if (id) {
-        await updateMilkCollection(id, formData);
-      } else {
-        await createMilkCollection(formData);
+      const dailyList = await listDailyCollections(formData.date);
+      const existingEntry = (Array.isArray(dailyList) ? dailyList : []).find(
+        (c) =>
+          Number(c.farmerId) === Number(formData.farmerId) &&
+          c.shift === formData.shift &&
+          (!id || Number(c.id) !== Number(id))
+      );
+
+      if (existingEntry) {
+        setLoading(false);
+        setDuplicateModal({
+          isOpen: true,
+          existing: existingEntry,
+          pendingPayload: { ...formData },
+        });
+        return;
       }
-      navigate("/milk-collections");
-    } catch (err) {
-      setError(getErrorMessage(err, "Failed to save milk collection"));
-    } finally {
-      setLoading(false);
+    } catch {
+      // If pre-check fails, fall through to normal save
     }
+
+    await executeSave(formData);
   };
 
   if (error && !formData.farmerId) return <ErrorState message={error} />;
@@ -218,6 +259,95 @@ function MilkCollectionFormPage() {
           </button>
         </div>
       </form>
+
+      {/* Duplicate Milk Collection Confirmation Modal */}
+      {duplicateModal.isOpen && duplicateModal.existing && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border-2 border-amber-500/80 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500" />
+
+            <div className="flex items-start gap-3.5">
+              <div className="p-2.5 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 shrink-0">
+                <AlertTriangle size={22} />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                  Duplicate Milk Entry Detected
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                  A milk collection entry already exists for{" "}
+                  <strong className="text-emerald-700 dark:text-emerald-400">
+                    Farmer #{duplicateModal.existing.farmerId} (
+                    {duplicateModal.existing.farmerName || "Farmer"})
+                  </strong>{" "}
+                  on <span className="font-semibold">{formData.date}</span> for{" "}
+                  <span className="text-amber-600 dark:text-amber-400 font-bold uppercase">
+                    {formData.shift}
+                  </span>{" "}
+                  shift.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 mt-5">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <div className="text-[11px] font-bold uppercase text-slate-400 mb-1">
+                  Existing Entry
+                </div>
+                <div className="text-sm font-bold text-slate-900 dark:text-white">
+                  {duplicateModal.existing.quantityLiters} L
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  FAT: {duplicateModal.existing.fatPercentage}% | SNF:{" "}
+                  {duplicateModal.existing.snfPercentage}%
+                </div>
+                <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
+                  Amount: ₹{Number(duplicateModal.existing.totalAmount || 0).toFixed(2)}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-500/40">
+                <div className="text-[11px] font-bold uppercase text-amber-600 dark:text-amber-400 mb-1">
+                  New Manual Entry
+                </div>
+                <div className="text-sm font-bold text-slate-900 dark:text-amber-100">
+                  {duplicateModal.pendingPayload?.quantityLiters} L
+                </div>
+                <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                  FAT: {duplicateModal.pendingPayload?.fatPercentage}% | SNF:{" "}
+                  {duplicateModal.pendingPayload?.snfPercentage}%
+                </div>
+                <div className="text-[11px] text-amber-600 dark:text-amber-400 mt-1 italic">
+                  (Awaiting Confirmation)
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 mt-6">
+              <button
+                type="button"
+                onClick={() =>
+                  setDuplicateModal({ isOpen: false, existing: null, pendingPayload: null })
+                }
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                <XCircle size={15} />
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => executeSave(duplicateModal.pendingPayload)}
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold disabled:opacity-50"
+              >
+                <Check size={15} />
+                {loading ? "Saving..." : "Confirm & Save Anyway"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

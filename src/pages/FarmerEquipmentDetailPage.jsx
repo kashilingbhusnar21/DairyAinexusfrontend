@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import ErrorState from "../components/ui/ErrorState";
 import PageLoader from "../components/ui/PageLoader";
-import { getEquipmentById } from "../services/vendors";
+import SchemeSubsidyCard from "../components/schemes/SchemeSubsidyCard";
+import { getEquipmentById, getVendors } from "../services/vendors";
+import { getFarmerSchemes } from "../services/schemes";
+import { useLanguage } from "../context/LanguageContext";
 import { getErrorMessage } from "../utils/errorMessage";
 import { getImageUrl } from "../utils/imageUrl";
 
@@ -12,13 +15,42 @@ function FarmerEquipmentDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [equipment, setEquipment] = useState(null);
+  const [schemes, setSchemes] = useState([]);
+  const [setuVendors, setSetuVendors] = useState([]);
+  const { lang, toggleLang, t } = useLanguage();
 
   const loadEquipment = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
-      const data = await getEquipmentById(id);
+      const [data, schemeList, vendorList] = await Promise.all([
+        getEquipmentById(id),
+        getFarmerSchemes().catch(() => []),
+        getVendors().catch(() => []),
+      ]);
       setEquipment(data);
+
+      const searchText = `${data?.name || ""} ${data?.description || ""}`.toLowerCase();
+      const matched = [];
+      const fallback = [];
+
+      (schemeList || []).forEach((s) => {
+        const kwList = (s.keywords || "")
+          .split(",")
+          .map((k) => k.trim().toLowerCase())
+          .filter(Boolean);
+        const isMatch = kwList.some((kw) => searchText.includes(kw));
+        if (isMatch) {
+          matched.push({ ...s, _recommended: true });
+        } else if (s.category === "EQUIPMENT" || s.category === "LOAN") {
+          fallback.push({ ...s, _recommended: false });
+        }
+      });
+
+      setSchemes(matched.length > 0 ? [...matched, ...fallback] : fallback);
+      setSetuVendors(
+        (vendorList || []).filter((v) => v.active && v.vendorType === "SETU_CSC")
+      );
     } catch (err) {
       setError(getErrorMessage(err, "Failed to load equipment details"));
     } finally {
@@ -45,9 +77,9 @@ function FarmerEquipmentDetailPage() {
           onClick={() => navigate(-1)}
           className="text-sm text-slate-600 hover:text-slate-800 mb-2 flex items-center gap-1"
         >
-          ← Back
+          {t("back")}
         </button>
-        <h2 className="text-2xl font-bold text-slate-800">Equipment Details</h2>
+        <h2 className="text-2xl font-bold text-slate-800">{t("equipmentDetails")}</h2>
       </div>
 
       <ErrorState
@@ -94,11 +126,11 @@ function FarmerEquipmentDetailPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="bg-slate-50 rounded-lg p-4">
-                <p className="text-sm text-slate-500 mb-1">Vendor</p>
+                <p className="text-sm text-slate-500 mb-1">{t("vendor")}</p>
                 <p className="font-semibold text-slate-900">{equipment.vendorName}</p>
               </div>
               <div className="bg-slate-50 rounded-lg p-4">
-                <p className="text-sm text-slate-500 mb-1">Phone Number</p>
+                <p className="text-sm text-slate-500 mb-1">{t("phoneNumber")}</p>
                 <a
                   href={`tel:${equipment.vendorPhone}`}
                   onClick={(e) => {
@@ -112,7 +144,7 @@ function FarmerEquipmentDetailPage() {
               </div>
               {equipment.vendorShopAddress && (
                 <div className="bg-slate-50 rounded-lg p-4 md:col-span-2">
-                  <p className="text-sm text-slate-500 mb-1">Shop Address</p>
+                  <p className="text-sm text-slate-500 mb-1">{t("shopAddress")}</p>
                   <p className="font-semibold text-slate-900">{equipment.vendorShopAddress}</p>
                 </div>
               )}
@@ -120,7 +152,7 @@ function FarmerEquipmentDetailPage() {
 
             {equipment.description && (
               <div>
-                <h4 className="font-semibold text-slate-900 mb-2">Description</h4>
+                <h4 className="font-semibold text-slate-900 mb-2">{t("description")}</h4>
                 <p className="text-slate-600 whitespace-pre-wrap">{equipment.description}</p>
               </div>
             )}
@@ -147,7 +179,7 @@ function FarmerEquipmentDetailPage() {
                     d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
                   />
                 </svg>
-                Call Vendor
+                {t("callVendor")}
               </a>
               {equipment.vendorShopAddress && (
                 <a
@@ -175,13 +207,50 @@ function FarmerEquipmentDetailPage() {
                       d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
                     />
                   </svg>
-                  View on Map
+                  {t("viewOnMap")}
                 </a>
               )}
             </div>
           </div>
         </div>
       ) : null}
+
+      {!error && equipment && schemes.length > 0 && (
+        <div className="space-y-4 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+                {lang === "mr"
+                  ? "सरकारी अनुदान व कर्ज योजना (Govt Subsidy & Loan)"
+                  : "Available Govt Subsidies & Loans"}
+              </h3>
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                {lang === "mr"
+                  ? "या यंत्रासाठी खालील शासकीय योजनांचा लाभ घेता येऊ शकतो."
+                  : "You may apply for these schemes via official portals or nearby Setu centers."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-semibold hover:bg-emerald-100"
+            >
+              {lang === "mr" ? "English" : "मराठी"}
+            </button>
+          </div>
+          <div className="space-y-4">
+            {schemes.map((scheme) => (
+              <SchemeSubsidyCard
+                key={scheme.id}
+                scheme={scheme}
+                lang={lang}
+                setuVendors={setuVendors}
+                recommended={Boolean(scheme._recommended)}
+              />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

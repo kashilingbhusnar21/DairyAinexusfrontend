@@ -3,11 +3,13 @@ import { Outlet } from "react-router-dom";
 import FarmerSidebar from "./FarmerSidebar";
 import ThemeToggle from "../ui/ThemeToggle";
 import { getFarmerProfile } from "../../services/farmer";
-import { UserCheck } from "lucide-react";
+import { useLanguage } from "../../context/LanguageContext";
+import { Languages, UserCheck } from "lucide-react";
 
 function FarmerLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [farmer, setFarmer] = useState(null);
+  const { lang, toggleLang, t } = useLanguage();
 
   useEffect(() => {
     getFarmerProfile().then(setFarmer).catch(() => setFarmer(null));
@@ -52,15 +54,24 @@ function FarmerLayout() {
             <div className="flex items-center gap-3">
               <div className="w-1 h-9 bg-gradient-to-b from-emerald-500 to-teal-600 rounded-full" />
               <div>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Farmer Passbook</p>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t("farmerPassbook")}</p>
                 <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">
-                  Welcome, {farmer?.fullName?.split(" ")[0] || "Farmer"}
+                  {t("welcome")}, {farmer?.fullName?.split(" ")[0] || "Farmer"}
                 </h1>
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors"
+              title="Switch Language (English / मराठी)"
+            >
+              <Languages className="w-3.5 h-3.5" />
+              <span>{lang === "mr" ? "EN" : "मराठी"}</span>
+            </button>
             <ThemeToggle />
 
             <div className="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-800">

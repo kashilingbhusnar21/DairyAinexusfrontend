@@ -1,8 +1,10 @@
 import { useEffect, useState, useMemo } from "react";
 import { getFarmerPayments } from "../services/farmer";
+import { useLanguage } from "../context/LanguageContext";
 import { CreditCard, Calendar, CheckCircle, Clock } from "lucide-react";
 
 function FarmerPaymentsPage() {
+  const { t } = useLanguage();
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -46,15 +48,15 @@ function FarmerPaymentsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">Payments</h1>
-        <p className="text-slate-600">View your payment history</p>
+        <h1 className="text-2xl font-bold text-slate-800">{t("paymentsTitle")}</h1>
+        <p className="text-slate-600">{t("paymentsSubtitle")}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-slate-600">Total Paid</p>
+              <p className="text-sm text-slate-600">{t("paid")}</p>
               <p className="text-2xl font-bold text-slate-800">₹{totalPaid.toFixed(2)}</p>
             </div>
             <div className="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center">
@@ -66,7 +68,7 @@ function FarmerPaymentsPage() {
         <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-slate-600">Pending Payments</p>
+              <p className="text-sm text-slate-600">{t("pending")}</p>
               <p className="text-2xl font-bold text-slate-800">{pendingPayments}</p>
             </div>
             <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
@@ -78,20 +80,20 @@ function FarmerPaymentsPage() {
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
         <div className="p-6 border-b border-slate-200">
-          <h2 className="text-lg font-semibold text-slate-800">Payment History</h2>
+          <h2 className="text-lg font-semibold text-slate-800">{t("paymentsTitle")}</h2>
         </div>
         <div className="p-6">
           {(!payments || payments.length === 0) ? (
-            <p className="text-slate-500 text-center py-4">No payments found</p>
+            <p className="text-slate-500 text-center py-4">{t("noPayments")}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-slate-200">
-                    <th className="text-left py-3 px-4 text-sm font-semibold text-slate-600">Date</th>
-                    <th className="text-left py-3 px-4 text-sm font-semibold text-slate-600">Description</th>
-                    <th className="text-left py-3 px-4 text-sm font-semibold text-slate-600">Amount (₹)</th>
-                    <th className="text-left py-3 px-4 text-sm font-semibold text-slate-600">Status</th>
+                    <th className="text-left py-3 px-4 text-sm font-semibold text-slate-600">{t("date")}</th>
+                    <th className="text-left py-3 px-4 text-sm font-semibold text-slate-600">{t("description")}</th>
+                    <th className="text-left py-3 px-4 text-sm font-semibold text-slate-600">{t("netPaid")} (₹)</th>
+                    <th className="text-left py-3 px-4 text-sm font-semibold text-slate-600">{t("status")}</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -3,13 +3,16 @@ import { useNavigate } from "react-router-dom";
 import ErrorState from "../components/ui/ErrorState";
 import PageLoader from "../components/ui/PageLoader";
 import { getVendors } from "../services/vendors";
+import { useLanguage } from "../context/LanguageContext";
 import { getErrorMessage } from "../utils/errorMessage";
 
 function FarmerVendorsPage() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [vendors, setVendors] = useState([]);
+  const [typeFilter, setTypeFilter] = useState("ALL");
 
   const loadVendors = useCallback(async () => {
     try {
@@ -32,13 +35,40 @@ function FarmerVendorsPage() {
     return <PageLoader label="Loading vendors…" />;
   }
 
+  const filteredVendors = vendors.filter((v) => {
+    if (typeFilter === "ALL") return true;
+    return (v.vendorType || "EQUIPMENT") === typeFilter;
+  });
+
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-slate-800">Equipment Vendors</h2>
-        <p className="text-slate-600 text-sm mt-1">
-          Browse local vendor shops for dairy equipment and machinery
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-800">{t("vendorsTitle")}</h2>
+          <p className="text-slate-600 text-sm mt-1">
+            {t("vendorsSubtitle")}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {[
+            { id: "ALL", label: t("all") },
+            { id: "EQUIPMENT", label: t("equipment") },
+            { id: "SETU_CSC", label: t("setuCsc") },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setTypeFilter(tab.id)}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                typeFilter === tab.id
+                  ? "bg-emerald-600 text-white"
+                  : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <ErrorState
@@ -52,21 +82,38 @@ function FarmerVendorsPage() {
 
       {error ? null : (
         <>
-          {vendors.length === 0 ? (
+          {filteredVendors.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-xl p-8 text-center">
               <p className="text-slate-500">No vendors available</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {vendors.map((vendor) => (
+              {filteredVendors.map((vendor) => {
+                const isSetu = vendor.vendorType === "SETU_CSC";
+                return (
                 <div
                   key={vendor.id}
-                  onClick={() => navigate(`/farmers/equipment/vendor/${vendor.id}`)}
+                  onClick={() =>
+                    navigate(
+                      isSetu ? "/farmer/schemes" : `/farmers/equipment/vendor/${vendor.id}`
+                    )
+                  }
                   className="bg-white border border-slate-200 rounded-xl p-5 hover:shadow-md transition-shadow cursor-pointer"
                 >
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex-1">
-                      <h3 className="font-semibold text-slate-900 text-lg">{vendor.name}</h3>
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-semibold text-slate-900 text-lg">{vendor.name}</h3>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
+                            isSetu
+                              ? "bg-teal-100 text-teal-800"
+                              : "bg-blue-50 text-blue-700"
+                          }`}
+                        >
+                          {isSetu ? "Setu / CSC" : "Equipment"}
+                        </span>
+                      </div>
                       <div className="flex items-center gap-2 mt-2">
                         <svg
                           className="w-4 h-4 text-slate-400 flex-shrink-0"
@@ -120,11 +167,27 @@ function FarmerVendorsPage() {
                   </div>
 
                   <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                    <span className="text-xs text-slate-500">{vendor.equipmentCount} equipment</span>
-                    <span className="text-xs text-emerald-600 font-medium">View Products →</span>
+                    {isSetu ? (
+                      <>
+                        <a
+                          href={`tel:${vendor.phone}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-xs text-teal-700 font-semibold hover:underline"
+                        >
+                          {t("callSetuCenter")}
+                        </a>
+                        <span className="text-xs text-emerald-600 font-medium">{t("viewYojana")}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-xs text-slate-500">{vendor.equipmentCount} {t("equipment")}</span>
+                        <span className="text-xs text-emerald-600 font-medium">{t("viewProducts")}</span>
+                      </>
+                    )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </>

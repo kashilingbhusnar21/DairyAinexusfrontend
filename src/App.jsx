@@ -31,9 +31,13 @@ import AdminDoctorsPage from './pages/AdminDoctorsPage';
 import FarmerDoctorsPage from './pages/FarmerDoctorsPage';
 import AdminVendorsPage from './pages/AdminVendorsPage';
 import AdminEquipmentPage from './pages/AdminEquipmentPage';
+import AdminEmployeesPage from './pages/AdminEmployeesPage';
 import FarmerVendorsPage from './pages/FarmerVendorsPage';
 import FarmerEquipmentListPage from './pages/FarmerEquipmentListPage';
 import FarmerEquipmentDetailPage from './pages/FarmerEquipmentDetailPage';
+import FarmerSchemesPage from './pages/FarmerSchemesPage';
+import FarmerCreditScorePage from './pages/FarmerCreditScorePage';
+import FarmerFeedRoiPage from './pages/FarmerFeedRoiPage';
 import ProtectedOutlet from './components/ProtectedOutlet';
 import AdminOutlet from './components/AdminOutlet';
 import FarmerOutlet from './components/FarmerOutlet';
@@ -41,9 +45,11 @@ import FarmerOutlet from './components/FarmerOutlet';
 import DashboardLayout from './components/layout/DashboardLayout';
 import FarmerLayout from './components/layout/FarmerLayout';
 import { ThemeProvider } from './context/ThemeContext';
+import { LanguageProvider } from './context/LanguageContext';
 function App() {
   return (
     <ThemeProvider>
+    <LanguageProvider>
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
       <Routes>
         {/* Public routes */}
@@ -79,6 +85,7 @@ function App() {
               <Route path="/admin/doctors" element={<AdminDoctorsPage />} />
               <Route path="/admin/vendors" element={<AdminVendorsPage />} />
               <Route path="/admin/equipment" element={<AdminEquipmentPage />} />
+              <Route path="/admin/employees" element={<AdminEmployeesPage />} />
               <Route path="/admin/ai-chat" element={<AdminAIChatPage />} />
             </Route>
           </Route>
@@ -97,12 +104,16 @@ function App() {
               <Route path="/farmers/vendors" element={<FarmerVendorsPage />} />
               <Route path="/farmers/equipment/vendor/:vendorId" element={<FarmerEquipmentListPage />} />
               <Route path="/farmers/equipment/:id" element={<FarmerEquipmentDetailPage />} />
+              <Route path="/farmer/schemes" element={<FarmerSchemesPage />} />
+              <Route path="/farmer/credit-score" element={<FarmerCreditScorePage />} />
+              <Route path="/farmer/feed-roi" element={<FarmerFeedRoiPage />} />
               <Route path="/farmer/ai-chat" element={<FarmerAIChatPage />} />
             </Route>
           </Route>
         </Route>
       </Routes>
     </div>
+    </LanguageProvider>
     </ThemeProvider>
   );
 }

@@ -1,8 +1,10 @@
 import { useEffect, useState, useMemo } from "react";
 import { getFarmerMilkCollections } from "../services/farmer";
+import { useLanguage } from "../context/LanguageContext";
 import { Milk, Calendar, TrendingUp } from "lucide-react";
 
 function FarmerMilkCollectionsPage() {
+  const { t } = useLanguage();
   const [collections, setCollections] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -48,15 +50,15 @@ function FarmerMilkCollectionsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">Milk Collections</h1>
-        <p className="text-slate-600">View your milk collection history</p>
+        <h1 className="text-2xl font-bold text-slate-800">{t("milkDeliveriesTitle")}</h1>
+        <p className="text-slate-600">{t("milkDeliveriesSubtitle")}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-slate-600">Total Quantity</p>
+              <p className="text-sm text-slate-600">{t("totalMilkSupplied")}</p>
               <p className="text-2xl font-bold text-slate-800">{totalQuantity.toFixed(2)} L</p>
             </div>
             <div className="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center">
@@ -68,7 +70,7 @@ function FarmerMilkCollectionsPage() {
         <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-slate-600">Total Value</p>
+              <p className="text-sm text-slate-600">{t("totalAmount")}</p>
               <p className="text-2xl font-bold text-slate-800">₹{totalAmount.toFixed(2)}</p>
             </div>
             <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
@@ -80,20 +82,20 @@ function FarmerMilkCollectionsPage() {
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
         <div className="p-6 border-b border-slate-200">
-          <h2 className="text-lg font-semibold text-slate-800">Collection History</h2>
+          <h2 className="text-lg font-semibold text-slate-800">{t("milkDeliveriesTitle")}</h2>
         </div>
         <div className="p-6">
           {(!collections || collections.length === 0) ? (
-            <p className="text-slate-500 text-center py-4">No milk collections found</p>
+            <p className="text-slate-500 text-center py-4">{t("noMilkRecords")}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full border border-slate-300 border-collapse">
                 <thead>
                   <tr className="bg-slate-100 border-b-2 border-slate-300">
-                    <th className="text-left py-3 px-4 text-sm font-semibold text-slate-700 border border-slate-300">Date</th>
-                    <th className="text-right py-3 px-4 text-sm font-semibold text-slate-700 border border-slate-300">Quantity (L)</th>
-                    <th className="text-right py-3 px-4 text-sm font-semibold text-slate-700 border border-slate-300">Rate (₹)</th>
-                    <th className="text-right py-3 px-4 text-sm font-semibold text-slate-700 border border-slate-300">Amount (₹)</th>
+                    <th className="text-left py-3 px-4 text-sm font-semibold text-slate-700 border border-slate-300">{t("date")}</th>
+                    <th className="text-right py-3 px-4 text-sm font-semibold text-slate-700 border border-slate-300">{t("quantity")}</th>
+                    <th className="text-right py-3 px-4 text-sm font-semibold text-slate-700 border border-slate-300">{t("rate")} (₹)</th>
+                    <th className="text-right py-3 px-4 text-sm font-semibold text-slate-700 border border-slate-300">{t("totalAmount")} (₹)</th>
                   </tr>
                 </thead>
                 <tbody>

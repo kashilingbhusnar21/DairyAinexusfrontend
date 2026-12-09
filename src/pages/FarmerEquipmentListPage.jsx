@@ -3,11 +3,13 @@ import { useNavigate, useParams } from "react-router-dom";
 import ErrorState from "../components/ui/ErrorState";
 import PageLoader from "../components/ui/PageLoader";
 import { getEquipmentByVendor, getVendors } from "../services/vendors";
+import { useLanguage } from "../context/LanguageContext";
 import { getErrorMessage } from "../utils/errorMessage";
 import { getImageUrl } from "../utils/imageUrl";
 
 function FarmerEquipmentListPage() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const { vendorId } = useParams();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -47,13 +49,13 @@ function FarmerEquipmentListPage() {
           onClick={() => navigate("/farmers/vendors")}
           className="text-sm text-slate-600 hover:text-slate-800 mb-2 flex items-center gap-1"
         >
-          ← Back to Vendors
+          {t("back")}
         </button>
         <h2 className="text-2xl font-bold text-slate-800">
-          {vendor ? vendor.name : "Equipment"}
+          {vendor ? vendor.name : t("equipment")}
         </h2>
         <p className="text-slate-600 text-sm mt-1">
-          Browse equipment available from this vendor
+          {t("vendorsSubtitle")}
         </p>
       </div>
 

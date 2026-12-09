@@ -120,7 +120,7 @@ function LoginPage() {
         }
 
         saveAuth(res.data, "FARMER");
-        navigate("/farmer/dashboard", { replace: true });
+        navigate("/farmer/feed-roi", { replace: true });
       }
 
       toast.success("Welcome back!");

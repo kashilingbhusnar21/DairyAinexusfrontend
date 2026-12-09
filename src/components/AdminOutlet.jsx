@@ -6,8 +6,8 @@ function AdminOutlet() {
   console.log("AdminOutlet - Role check:", role);
 
   if (role !== "ADMIN") {
-    console.log("AdminOutlet - Role is not ADMIN, redirecting to /farmer/dashboard");
-    return <Navigate to="/farmer/dashboard" replace />;
+    console.log("AdminOutlet - Role is not ADMIN, redirecting to /farmer/feed-roi");
+    return <Navigate to="/farmer/feed-roi" replace />;
   }
 
   console.log("AdminOutlet - Role is ADMIN, rendering Outlet");
