@@ -98,7 +98,11 @@ export function useVoiceInput({
     };
 
     recognition.onerror = (event) => {
-      console.error("Speech recognition error:", event.error);
+      if (event.error === "no-speech") {
+        console.warn("Speech recognition warning: no-speech");
+      } else {
+        console.error("Speech recognition error:", event.error);
+      }
       setIsListening(false);
       if (event.error === "aborted" && manualStopRef.current) {
         return;
@@ -129,7 +133,7 @@ export function useVoiceInput({
     };
   }, [language]);
 
-  const startListening = useCallback(async () => {
+  const startListening = useCallback(() => {
     const currentCopy = callbacksRef.current.copy;
     setVoiceError("");
 
@@ -148,28 +152,6 @@ export function useVoiceInput({
     }
 
     callbacksRef.current.onBeforeStart?.();
-
-    // Request microphone access upfront so browser permission prompts and
-    // missing-mic errors are surfaced reliably before starting recognition.
-    if (navigator.mediaDevices?.getUserMedia) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach((track) => track.stop());
-      } catch (err) {
-        console.error("Microphone access error:", err);
-        if (err?.name === "NotFoundError" || err?.name === "DevicesNotFoundError") {
-          setVoiceError(currentCopy.voiceNoMic);
-        } else if (
-          err?.name === "NotAllowedError" ||
-          err?.name === "PermissionDeniedError"
-        ) {
-          setVoiceError(currentCopy.voicePermissionDenied);
-        } else {
-          setVoiceError(currentCopy.voiceGenericError);
-        }
-        return;
-      }
-    }
 
     try {
       recognitionRef.current.start();
