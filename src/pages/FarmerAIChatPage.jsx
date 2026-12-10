@@ -4,8 +4,8 @@ import {
   CHAT_LANGUAGES,
   applySpeechVoice,
   getChatCopy,
-  getSpeechLocale,
 } from "../utils/aiChatI18n";
+import { useVoiceInput } from "../hooks/useVoiceInput";
 
 function FarmerAIChatPage() {
   const [selectedLanguage, setSelectedLanguage] = useState("hi");
@@ -19,19 +19,18 @@ function FarmerAIChatPage() {
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [isListening, setIsListening] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [showSuggestions, setShowSuggestions] = useState(true);
 
-  const recognitionRef = useRef(null);
   const synthesisRef = useRef(window.speechSynthesis);
   const messagesEndRef = useRef(null);
 
-  const handleSend = async () => {
-    if (!input.trim()) return;
+  const handleSend = async (overrideText) => {
+    const textToSend = (typeof overrideText === "string" ? overrideText : input).trim();
+    if (!textToSend || loading) return;
 
-    const userMessage = { role: "user", content: input, timestamp: new Date().toISOString() };
-    setMessages([...messages, userMessage]);
+    const userMessage = { role: "user", content: textToSend, timestamp: new Date().toISOString() };
+    setMessages((prev) => [...prev, userMessage]);
     setInput("");
     setLoading(true);
     setShowSuggestions(false);
@@ -45,7 +44,7 @@ function FarmerAIChatPage() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          message: input,
+          message: textToSend,
           language: selectedLanguage,
         }),
       });
@@ -95,26 +94,6 @@ function FarmerAIChatPage() {
   }, [selectedLanguage]);
 
   useEffect(() => {
-    if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const recognition = new SpeechRecognition();
-      recognition.lang = getSpeechLocale(selectedLanguage);
-      recognition.continuous = false;
-      recognition.interimResults = false;
-
-      recognition.onstart = () => setIsListening(true);
-      recognition.onend = () => setIsListening(false);
-      recognition.onresult = (event) => {
-        setInput(event.results[0][0].transcript);
-      };
-      recognition.onerror = (event) => {
-        console.error("Speech recognition error:", event.error);
-        setIsListening(false);
-      };
-
-      recognitionRef.current = recognition;
-    }
-
     if (synthesisRef.current) {
       synthesisRef.current.getVoices();
       synthesisRef.current.onvoiceschanged = () => {
@@ -123,26 +102,25 @@ function FarmerAIChatPage() {
     }
 
     return () => {
-      if (recognitionRef.current) {
-        recognitionRef.current.stop();
-      }
       if (synthesisRef.current) {
         synthesisRef.current.cancel();
       }
     };
-  }, [selectedLanguage]);
+  }, []);
 
-  const startListening = () => {
-    if (recognitionRef.current) {
-      recognitionRef.current.start();
-    }
-  };
-
-  const stopListening = () => {
-    if (recognitionRef.current) {
-      recognitionRef.current.stop();
-    }
-  };
+  const {
+    isListening,
+    voiceError,
+    startListening,
+    stopListening,
+    clearVoiceError,
+  } = useVoiceInput({
+    language: selectedLanguage,
+    copy,
+    onBeforeStart: () => synthesisRef.current?.cancel(),
+    onInterimTranscript: (transcript) => setInput(transcript),
+    onFinalTranscript: (transcript) => handleSend(transcript),
+  });
 
   const speakText = (text, lang) => {
     if (!synthesisRef.current) return;
@@ -285,7 +263,10 @@ function FarmerAIChatPage() {
             <input
               type="text"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                setInput(e.target.value);
+                if (voiceError) clearVoiceError();
+              }}
               onKeyPress={handleKeyPress}
               placeholder={copy.placeholder}
               className="flex-1 px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -313,7 +294,7 @@ function FarmerAIChatPage() {
               {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
             </button>
             <button
-              onClick={handleSend}
+              onClick={() => handleSend()}
               disabled={loading || !input.trim()}
               className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed flex items-center gap-2"
             >
@@ -325,6 +306,11 @@ function FarmerAIChatPage() {
             <p className="text-xs text-slate-500 mt-2 flex items-center gap-2">
               <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
               {copy.listening}
+            </p>
+          )}
+          {voiceError && !isListening && (
+            <p className="text-xs text-red-600 mt-2" role="alert">
+              {voiceError}
             </p>
           )}
         </div>
