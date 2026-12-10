@@ -6,6 +6,7 @@ import {
   getChatCopy,
 } from "../utils/aiChatI18n";
 import { useVoiceInput } from "../hooks/useVoiceInput";
+import api from "../services/api";
 
 function FarmerAIChatPage() {
   const [selectedLanguage, setSelectedLanguage] = useState("hi");
@@ -36,20 +37,10 @@ function FarmerAIChatPage() {
     setShowSuggestions(false);
 
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch("http://localhost:8080/api/ai-chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          message: textToSend,
-          language: selectedLanguage,
-        }),
+      const { data } = await api.post("/ai-chat", {
+        message: textToSend,
+        language: selectedLanguage,
       });
-
-      const data = await response.json();
       const assistantMessage = {
         role: "assistant",
         content: data.response,
